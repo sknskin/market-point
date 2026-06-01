@@ -1,0 +1,2115 @@
+/* Market Point - theme-aware stylesheet (dark / light) */
+/* Market Point - 다크/라이트 테마 지원 스타일시트 */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+/* Theme-agnostic constants */
+/* 테마 무관 상수 */
+:root {
+  --chart-height: 460px;
+  --radius-card: 10px;
+  --radius-pill: 999px;
+  --transition-fast: 0.15s ease;
+  --transition-base: 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  --header-h: 64px;
+  --toolbar-h: 96px;
+  /* Pretendard Variable 최우선 — 한글 폰트 metric 통일. CDN 로드 실패 시 시스템 폰트로 graceful fallback */
+  /* Pretendard Variable first for unified Korean font metrics; gracefully falls back to system fonts if CDN fails */
+  --font-sans:
+    'Pretendard Variable', 'Pretendard',
+    -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+}
+
+/* Dark theme (default) */
+/* 다크 테마 (기본값) */
+:root,
+[data-theme='dark'] {
+  --bg-page: #0a0e16;
+  --bg-surface: #131927;
+  --bg-elevated: #1a2235;
+  --bg-overlay: rgba(20, 26, 40, 0.94);
+  --bg-header-grad-top: #0e1422;
+  --bg-toolbar: rgba(10, 14, 22, 0.92);
+  --border-subtle: #232c40;
+  --border-strong: #3a455e;
+  --text-primary: #e6edf3;
+  --text-secondary: #8b96a8;
+  --text-muted: #5b6678;
+  --accent-blue: #58a6ff;
+  --accent-blue-bg: rgba(88, 166, 255, 0.1);
+  --accent-warning: #f0b429;
+  --accent-warning-bg: rgba(240, 180, 41, 0.12);
+  --accent-warning-border: rgba(240, 180, 41, 0.32);
+  --color-up: #3fb950;
+  --color-down: #f85149;
+  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.25);
+  --shadow-elevated: 0 6px 24px rgba(0, 0, 0, 0.4);
+  /* JS-읽기 전용: 차트 내부 배경/그리드/축 색상 */
+  /* Read by widgets.js to sync Lightweight Charts options */
+  --chart-bg: #0e1421;
+  --chart-grid: #1a2235;
+  --chart-border: #30363d;
+  --chart-on-active: #0b0f17;
+  --tab-active-text: #0b0f17;
+  --shimmer-overlay-rgb: 255, 255, 255;
+}
+
+/* Light theme override */
+/* 라이트 테마 */
+[data-theme='light'] {
+  --bg-page: #f6f8fa;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f0f3f7;
+  --bg-overlay: rgba(255, 255, 255, 0.95);
+  --bg-header-grad-top: #ffffff;
+  --bg-toolbar: rgba(246, 248, 250, 0.92);
+  --border-subtle: #d8dee4;
+  --border-strong: #afb8c1;
+  --text-primary: #1f2328;
+  --text-secondary: #57606a;
+  /* WCAG AA 일반 텍스트 대비비 ≥4.5:1 확보 — bg-elevated (#f0f3f7) 대비 4.5:1 보장 */
+  /* Bumped from #8c959f (~3.5:1) to #6e7781 to meet WCAG AA against bg-elevated */
+  --text-muted: #6e7781;
+  --accent-blue: #0969da;
+  --accent-blue-bg: rgba(9, 105, 218, 0.1);
+  --accent-warning: #9a6700;
+  --accent-warning-bg: rgba(154, 103, 0, 0.1);
+  --accent-warning-border: rgba(154, 103, 0, 0.32);
+  --color-up: #1a7f37;
+  --color-down: #cf222e;
+  --shadow-card: 0 1px 6px rgba(31, 35, 40, 0.08);
+  --shadow-elevated: 0 4px 20px rgba(31, 35, 40, 0.14);
+  --chart-bg: #ffffff;
+  --chart-grid: #eaeef2;
+  --chart-border: #d8dee4;
+  --chart-on-active: #ffffff;
+  --tab-active-text: #ffffff;
+  --shimmer-overlay-rgb: 31, 35, 40;
+}
+
+/* 한국식 색상 — 상승=빨강, 하락=파랑 (미국식과 반대) */
+/* Korean color scheme — up=red, down=blue (semantically inverted from US default) */
+[data-color-scheme='kr'] {
+  --color-up: #ef4444;
+  --color-down: #3b82f6;
+}
+[data-color-scheme='kr'][data-theme='light'] {
+  --color-up: #cf222e;
+  --color-down: #1e88e5;
+}
+
+/* Smooth transitions on color-related properties when theme changes */
+/* 테마 전환 시 색상 부드럽게 */
+body,
+.site-header,
+.toolbar,
+.tab,
+.timeframe,
+.chart-card,
+.chart-card__header,
+.chart-card__body,
+.site-footer {
+  transition:
+    background var(--transition-base),
+    color var(--transition-base),
+    border-color var(--transition-base);
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-page);
+  color: var(--text-primary);
+  line-height: 1.55;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ─── Site header ──────────────────────────────────────── */
+/* 사이트 헤더 */
+.site-header {
+  background: linear-gradient(180deg, var(--bg-header-grad-top) 0%, var(--bg-page) 100%);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.site-header__inner {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 0.85rem 1.5rem;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 1rem;
+  min-height: var(--header-h);
+}
+
+.site-header__brand {
+  grid-column: 2;
+  justify-self: center;
+}
+
+.site-header__meta {
+  grid-column: 3;
+  justify-self: end;
+}
+
+.site-header__brand {
+  display: flex;
+  align-items: baseline;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.site-header__brand h1 {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.site-header__brand .subtitle {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.site-header__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* Language toggle button (text label: EN/한) */
+/* 언어 토글 버튼 */
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  min-width: 40px;
+  padding: 0 0.6rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.lang-toggle:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.lang-toggle:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+/* Theme toggle button (sun/moon) */
+/* 테마 토글 버튼 (해/달) */
+/* iOS-style on/off switch — track + thumb, label 옆에 위치 */
+/* iOS-style toggle switch: track + sliding thumb, label on the side */
+.switch-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 30px;
+  padding: 0 0.6rem;
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 500;
+  transition: color var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.switch-toggle:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.switch-toggle:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+.switch-toggle__label {
+  user-select: none;
+}
+
+.switch-toggle__track {
+  position: relative;
+  display: inline-block;
+  width: 30px;
+  height: 16px;
+  background: var(--border-subtle);
+  border-radius: 999px;
+  transition: background var(--transition-fast);
+}
+
+.switch-toggle__thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  background: var(--bg-surface);
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  transition: transform var(--transition-fast), background var(--transition-fast);
+}
+
+.switch-toggle[aria-checked='true'] {
+  color: var(--accent-blue);
+  border-color: var(--accent-blue);
+  background: var(--accent-blue-bg);
+}
+.switch-toggle[aria-checked='true'] .switch-toggle__track {
+  background: var(--accent-blue);
+}
+.switch-toggle[aria-checked='true'] .switch-toggle__thumb {
+  transform: translateX(14px);
+  background: #ffffff;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.theme-toggle:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+.theme-toggle svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+/* Density toggle button — lang-toggle 옆에 위치, compact / comfortable 전환 */
+/* Density toggle button: sits beside lang-toggle, switches compact/comfortable */
+.density-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.density-toggle:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.density-toggle:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+/* compact 모드 활성 시 accent 색으로 강조 */
+/* Highlight with accent color when compact mode is active */
+.density-toggle[aria-pressed='true'] {
+  color: var(--accent-blue);
+  border-color: var(--accent-blue);
+  /* ON 상태 시각 강화 — 색상만으론 약함, 옅은 배경 tint 추가 */
+  /* Stronger ON-state cue — color alone is subtle, add a faint background tint */
+  background: var(--accent-blue-bg);
+}
+
+/* ─── Compact density ────────────────────────────────────────────────────── */
+/* compact 모드 — 카드 높이/패딩 축소, 그리드 gap 축소 */
+/* Compact mode: reduce card height, padding, and grid gap */
+
+/* CSS 변수로 compact 높이 선언 — 매직 넘버 분리 */
+/* Declare compact height via CSS variable to avoid magic numbers */
+:root {
+  --chart-height-compact: 280px;
+}
+
+[data-density='compact'] .grid {
+  gap: 0.65rem;
+}
+
+[data-density='compact'] .chart-card__header {
+  padding: 0.45rem 0.7rem;
+}
+
+[data-density='compact'] .chart-card__title {
+  font-size: 0.85rem;
+}
+
+[data-density='compact'] .chart-card__price {
+  font-size: 0.95rem;
+}
+
+/* compact 모드에서 차트 본문 높이 축소 (minimize 상태는 display:none 이므로 충돌 없음) */
+/* Compact chart body height; no conflict with minimized cards (they use display:none) */
+[data-density='compact'] .chart-card__body {
+  height: var(--chart-height-compact);
+}
+
+/* Show only the icon matching current theme */
+/* 현재 테마와 일치하는 아이콘만 표시 */
+[data-theme='dark'] .theme-toggle__icon--sun {
+  display: block;
+}
+[data-theme='dark'] .theme-toggle__icon--moon {
+  display: none;
+}
+[data-theme='light'] .theme-toggle__icon--sun {
+  display: none;
+}
+[data-theme='light'] .theme-toggle__icon--moon {
+  display: block;
+}
+
+.live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-up);
+  /* color-mix 로 --color-up 의 alpha 적용 — 한국식 색상 (빨강) 으로 swap 되면 glow 도 따라 변경 */
+  /* color-mix applies alpha to --color-up so the glow follows the color scheme (kr=red) */
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-up) 55%, transparent);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-up) 55%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-up) 0%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-up) 0%, transparent);
+  }
+}
+
+/* ─── Sticky toolbar ────────────────────────────────────── */
+/* 상단 고정 툴바 */
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--bg-toolbar);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.toolbar__inner {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 1.1rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.toolbar__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  justify-content: center;
+}
+
+.toolbar__row--secondary {
+  gap: 1.25rem;
+}
+
+.toolbar__group {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.toolbar__group--tabs {
+  gap: 0.35rem;
+}
+
+.toolbar__label {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-right: 0.4rem;
+}
+
+/* Category tab pill */
+/* 카테고리 탭 알약 */
+.tab {
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  padding: 0.42rem 0.95rem;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+  white-space: nowrap;
+}
+
+.tab:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+.tab--active {
+  color: var(--tab-active-text);
+  background: var(--accent-blue);
+  border-color: var(--accent-blue);
+}
+
+.tab--active:hover {
+  color: var(--tab-active-text);
+}
+
+/* Small secondary buttons (chart type, timeframe, indicator) */
+/* 보조 버튼 (차트 형태, 시간 단위, 지표) */
+.timeframe,
+.indicator-btn {
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 0.3rem 0.65rem;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+  white-space: nowrap;
+}
+
+.timeframe:hover,
+.indicator-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.timeframe:focus-visible,
+.indicator-btn:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+.timeframe--active {
+  color: var(--accent-blue);
+  border-color: var(--accent-blue);
+  background: var(--accent-blue-bg);
+}
+
+/* 지표 토글 버튼 — 활성화 시 색상 도트로 어느 시리즈인지 시각 매핑 */
+/* Indicator toggle: a color dot maps the active state to its series color */
+.indicator-btn {
+  position: relative;
+  padding-left: 1.4rem;
+}
+.indicator-btn::before {
+  content: '';
+  position: absolute;
+  left: 0.5rem;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--indicator-dot, var(--border-strong));
+  opacity: 0.35;
+  transform: translateY(-50%);
+  transition: opacity var(--transition-fast);
+}
+.indicator-btn--active {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  background: var(--bg-surface);
+}
+.indicator-btn--active::before {
+  opacity: 1;
+}
+
+/* 커스텀 드롭다운 (timeframe 선택기) */
+/* Custom dropdown used by the timeframe selector */
+.dropdown {
+  position: relative;
+  display: inline-block;
+}
+
+.dropdown__trigger {
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 0.3rem 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  min-width: 84px;
+  justify-content: space-between;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.dropdown__trigger:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.dropdown__trigger[aria-expanded='true'] {
+  color: var(--accent-blue);
+  border-color: var(--accent-blue);
+  background: var(--accent-blue-bg);
+}
+
+.dropdown__trigger:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+.dropdown__caret {
+  transition: transform var(--transition-fast);
+}
+
+.dropdown__trigger[aria-expanded='true'] .dropdown__caret {
+  transform: rotate(180deg);
+}
+
+.dropdown__menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 30;
+  min-width: 120px;
+  margin: 0;
+  padding: 0.25rem 0;
+  list-style: none;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  box-shadow: var(--shadow-elevated);
+  outline: none;
+}
+
+.dropdown__option {
+  padding: 0.4rem 0.8rem;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.dropdown__option:hover,
+.dropdown__option--focused {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.dropdown__option--active {
+  color: var(--accent-blue);
+  font-weight: 600;
+}
+
+.dropdown__option--active::before {
+  content: '✓';
+  margin-right: 0.4rem;
+}
+
+/* ─── Main + sections ────────────────────────────────────── */
+/* 메인 + 섹션 */
+main {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 2.5rem;
+}
+
+.market-section {
+  animation: fade-in 0.22s ease-out;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Grid */
+/* 그리드 */
+.grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
+}
+
+.grid--dense {
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+}
+
+/* ─── Chart card ────────────────────────────────────────── */
+/* 차트 카드 */
+.chart-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-card);
+  transition: border-color var(--transition-base), box-shadow var(--transition-base);
+}
+
+.chart-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-elevated);
+}
+
+.chart-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* 즐겨찾기 탭에서만 부착되는 드래그 가능 헤더 — grab 커서로 어포던스 제공 */
+/* Drag-handle header attached only in favorites; grab cursor signals affordance */
+.chart-card__header--draggable {
+  cursor: grab;
+  user-select: none;
+}
+.chart-card__header--draggable:active {
+  cursor: grabbing;
+}
+
+/* 드래그 중인 카드: 살짝 투명하게 → 어떤 카드가 이동 중인지 시각화 */
+/* Card being dragged: dim it so the user can tell which one is moving */
+.chart-card--dragging {
+  opacity: 0.45;
+  transition: opacity var(--transition-fast);
+}
+
+/* 드롭 타겟 후보 카드: accent 색 outline 으로 삽입 위치 힌트 */
+/* Drop-target candidate: accent outline hints at the insertion slot */
+.chart-card--drop-target {
+  outline: 2px dashed var(--accent-blue);
+  outline-offset: -2px;
+}
+
+.chart-card__title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.chart-card__title {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.chart-card__title::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-up);
+  flex-shrink: 0;
+  /* glow 색상도 --color-up 따라가도록 (한국식 색상 → 빨강 glow) */
+  /* Glow color follows --color-up (Korean scheme → red glow) */
+  box-shadow: 0 0 6px color-mix(in srgb, var(--color-up) 40%, transparent);
+  animation: pulse-small 2.2s infinite;
+}
+
+@keyframes pulse-small {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.chart-card__symbol {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.02em;
+  padding-left: 12px;
+}
+
+.chart-card__price-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.1rem;
+  flex-shrink: 0;
+}
+
+.chart-card__price {
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.chart-card__change {
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+/* ▲ / ▼ 시각 단서 — 색맹(적녹) 사용자가 색상 외 보조 단서로 상승/하락 판단 가능 */
+/* ▲ / ▼ glyph cues so color-blind users have a non-color signal for up/down */
+.chart-card__change--up::before {
+  content: '▲ ';
+  font-size: 0.7em;
+  vertical-align: 1px;
+  margin-right: 1px;
+}
+.chart-card__change--down::before {
+  content: '▼ ';
+  font-size: 0.7em;
+  vertical-align: 1px;
+  margin-right: 1px;
+}
+
+.chart-card__change--up {
+  color: var(--color-up);
+}
+
+.chart-card__change--down {
+  color: var(--color-down);
+}
+
+.chart-card__badge {
+  font-size: 0.7rem;
+  font-weight: 500;
+  padding: 0.18rem 0.55rem;
+  border-radius: var(--radius-pill);
+  background: var(--accent-warning-bg);
+  color: var(--accent-warning);
+  border: 1px solid var(--accent-warning-border);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* 일봉 폴백 배지 — "지연"(경고색)과 구분되는 중립 톤 (intraday 미제공 안내) */
+/* Daily-fallback badge — neutral tone distinct from the amber "delayed" badge */
+.chart-card__badge--fallback {
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  border-color: var(--border-subtle);
+}
+
+.chart-card__body {
+  height: var(--chart-height);
+  width: 100%;
+  position: relative;
+  background: var(--chart-bg);
+}
+
+/* Sizing override targets only the Lightweight Charts wrapper, NOT the tooltip */
+/* 사이즈 강제 규칙은 Lightweight Charts 래퍼만 (툴팁 제외) */
+.chart-card__body > div:not(.chart-card__tooltip) {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* Skeleton loading shimmer */
+/* 로딩 셔머 스켈레톤 */
+.chart-card__skeleton {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    rgba(var(--shimmer-overlay-rgb), 0) 30%,
+    rgba(var(--shimmer-overlay-rgb), 0.06) 50%,
+    rgba(var(--shimmer-overlay-rgb), 0) 70%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.chart-card__error {
+  margin: 0;
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+/* 에러 상태 카드는 차트 영역 높이를 줄여 빈 공간 낭비 방지 */
+/* Error-state card collapses chart body to avoid empty space */
+.chart-card--error .chart-card__body {
+  height: auto;
+  min-height: 120px;
+}
+
+/* ─── Crosshair tooltip ─────────────────────────────────── */
+/* 크로스헤어 툴팁 */
+.chart-card__tooltip {
+  position: absolute;
+  pointer-events: none;
+  background: var(--bg-overlay);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 0.3rem 0.55rem;
+  font-size: 0.72rem;
+  color: var(--text-primary);
+  width: max-content;
+  z-index: 10;
+  display: none;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(8px);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.chart-card__tooltip .tt-line {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-card__tooltip .tt-time-inline {
+  color: var(--text-secondary);
+  font-weight: 600;
+  padding-right: 0.45rem;
+  border-right: 1px solid var(--border-subtle);
+}
+
+/* 연장 거래 시간대 (pre/post) 봉을 알리는 작은 배지 */
+/* Small badge labelling extended-hours (pre/post) bars */
+.chart-card__tooltip .tt-period {
+  display: inline-block;
+  padding: 0 0.35rem;
+  border-radius: 4px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent-blue);
+  border: 1px solid var(--accent-blue);
+  background: var(--accent-blue-bg);
+}
+
+.chart-card__tooltip .tt-line span {
+  color: var(--text-secondary);
+}
+
+.chart-card__tooltip .tt-line b {
+  color: var(--text-primary);
+  font-weight: 600;
+  margin-left: 0.2rem;
+}
+
+.chart-card__tooltip .tt-line b.up {
+  color: var(--color-up);
+}
+
+.chart-card__tooltip .tt-line b.down {
+  color: var(--color-down);
+}
+
+/* ─── Card favorite (star) button ───────────────────────── */
+/* 카드 즐겨찾기 별 버튼 */
+.chart-card__fav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+  flex-shrink: 0;
+}
+
+.chart-card__fav:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  background: var(--bg-elevated);
+}
+
+.chart-card__fav:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+.chart-card__fav svg {
+  display: block;
+}
+
+.chart-card__fav--on {
+  color: var(--accent-warning);
+  border-color: var(--accent-warning-border);
+  background: var(--accent-warning-bg);
+}
+
+.chart-card__fav--on svg {
+  fill: var(--accent-warning);
+}
+
+/* 개별종목 탭의 사용자 추가 종목 ✕ 제거 버튼 (기본 6개에는 표시 X) */
+/* Remove button on user-added stocks (not rendered on the static 6) */
+.chart-card__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  margin-left: 0.25rem;
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 0.8rem;
+  line-height: 1;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+  flex-shrink: 0;
+}
+.chart-card__remove:hover {
+  color: var(--color-down);
+  border-color: var(--color-down);
+  background: var(--bg-elevated);
+}
+.chart-card__remove:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+/* Empty-state placeholder shown in empty favorites tab */
+/* 빈 즐겨찾기 탭에 표시되는 안내 메시지 */
+.empty-state {
+  grid-column: 1 / -1;
+  padding: 3rem 1rem;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+/* ─── Watchlist symbol search (개별종목 탭 안에 위치) ──────── */
+/* Watchlist symbol search bar (rendered inside the Stocks tab) */
+.watchlist-search {
+  margin-bottom: 1rem;
+  display: flex;
+  justify-content: center;
+}
+
+.watchlist-search__inner {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+}
+
+.watchlist-search__input {
+  width: 100%;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 0.65rem 0.9rem;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.watchlist-search__input:hover {
+  border-color: var(--border-strong);
+}
+
+/* 마우스 클릭으로는 outline 제거(텍스트 caret 으로 충분), 키보드 진입 시에만 강조 — 접근성 + 시각 균형 */
+/* Keyboard-only focus ring (mouse click relies on the text caret) — preserves a11y without click halo */
+.watchlist-search__input:focus-visible {
+  outline: none;
+  border-color: var(--accent-blue);
+}
+
+.watchlist-search__input::placeholder {
+  color: var(--text-muted);
+}
+
+.watchlist-search__results {
+  list-style: none;
+  margin: 0.4rem 0 0 0;
+  padding: 0.3rem 0;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  box-shadow: var(--shadow-elevated);
+  z-index: 30;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.watchlist-search__item,
+.watchlist-search__empty {
+  padding: 0.55rem 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.watchlist-search__empty {
+  color: var(--text-muted);
+  cursor: default;
+  justify-content: center;
+  padding: 0.85rem;
+  font-size: 0.85rem;
+}
+
+.watchlist-search__item:hover,
+.watchlist-search__item--active {
+  background: var(--bg-elevated);
+}
+
+.watchlist-search__item-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.watchlist-search__item-name {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.watchlist-search__item-meta {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.watchlist-search__item-action {
+  font-size: 0.78rem;
+  color: var(--accent-blue);
+  flex-shrink: 0;
+  font-weight: 500;
+}
+
+/* ─── Card expand button ────────────────────────────────── */
+/* 카드 확대 버튼 */
+.chart-card__expand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+  flex-shrink: 0;
+}
+
+.chart-card__expand:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  background: var(--bg-elevated);
+}
+
+.chart-card__expand:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+.chart-card__expand svg {
+  display: block;
+}
+
+/* ─── Card minimize (collapse) toggle ───────────────────── */
+/* 카드 접기/펼치기 토글 — 헤더만 남기고 body 숨김 */
+.chart-card__minimize {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+  flex-shrink: 0;
+}
+
+.chart-card__minimize:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  background: var(--bg-elevated);
+}
+
+.chart-card__minimize:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+.chart-card__minimize svg {
+  display: block;
+}
+
+/* 접힌 상태 — body 숨김 (헤더만 표시) */
+/* Collapsed state — hide body, keep header visible */
+.chart-card--minimized .chart-card__body {
+  display: none;
+}
+
+/* ─── Fullscreen chart modal ────────────────────────────── */
+/* 풀스크린 차트 모달 */
+body.modal-open {
+  overflow: hidden;
+}
+
+.chart-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  animation: modal-fade-in 0.15s ease-out;
+}
+
+@keyframes modal-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.chart-modal[hidden] {
+  display: none;
+}
+
+.chart-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+[data-theme='light'] .chart-modal__backdrop {
+  background: rgba(31, 35, 40, 0.5);
+}
+
+.chart-modal__panel {
+  position: relative;
+  width: 100%;
+  max-width: 1400px;
+  height: calc(100vh - 4rem);
+  max-height: 900px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  box-shadow: var(--shadow-elevated);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.chart-modal__header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.85rem 1.25rem;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.chart-modal__title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.chart-modal__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chart-modal__symbol {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.02em;
+}
+
+.chart-modal__price-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.1rem;
+  flex-shrink: 0;
+}
+
+.chart-modal__price {
+  font-size: 1.1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.chart-modal__change {
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.chart-modal__change--up { color: var(--color-up); }
+.chart-modal__change--down { color: var(--color-down); }
+
+/* 색맹/저시력 대응: 모달 헤더 변동값에도 ▲▼ 프리픽스 (카드와 일관) */
+/* Colorblind/low-vision support: prefix ▲▼ on modal change value (consistent with card) */
+.chart-modal__change--up::before {
+  content: '▲ ';
+  font-size: 0.7em;
+  vertical-align: 1px;
+  margin-right: 1px;
+}
+.chart-modal__change--down::before {
+  content: '▼ ';
+  font-size: 0.7em;
+  vertical-align: 1px;
+  margin-right: 1px;
+}
+
+/* 모달 헤더 비교 종목 select — 작은 풀다운, 활성 상태(선택 있음) 시 강조 */
+/* Compare-symbol select in the modal header */
+.chart-modal__compare {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.chart-modal__compare-select {
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 0.3rem 0.55rem;
+  cursor: pointer;
+  max-width: 200px;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+.chart-modal__compare-select:hover,
+.chart-modal__compare-select:focus-visible {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  outline: none;
+}
+.chart-modal__compare-select:not([data-empty='true']) {
+  color: var(--accent-blue);
+  border-color: var(--accent-blue);
+}
+
+.chart-modal__close,
+.chart-modal__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.chart-modal__close:hover,
+.chart-modal__action:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  background: var(--bg-surface);
+}
+
+.chart-modal__close:focus-visible,
+.chart-modal__action:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+
+.chart-modal__body {
+  flex: 1;
+  background: var(--chart-bg);
+  position: relative;
+  min-height: 0;
+}
+
+.chart-modal__body > div:not(.chart-card__tooltip) {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+@media (max-width: 640px) {
+  .chart-modal {
+    padding: 0;
+  }
+  .chart-modal__panel {
+    height: 100vh;
+    max-height: none;
+    border-radius: 0;
+    border: none;
+  }
+}
+
+/* ─── Performance bars (C5 수익률 막대) ───────────────────── */
+/* DOM/CSS 가로 막대 — LWC 미사용. 색상은 --color-up/--color-down (한/미식 토글 연동) */
+/* DOM/CSS horizontal bars — no LWC. Colors via --color-up/--color-down (KR/US scheme aware) */
+.perf {
+  padding: 0.5rem 0;
+}
+.perf__toolbar {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.85rem;
+  flex-wrap: wrap;
+}
+.perf__period {
+  padding: 0.3rem 0.8rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+.perf__period:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+.perf__period--active {
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+  border-color: var(--accent-blue);
+}
+.perf__period:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
+}
+.perf__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.perf__row {
+  display: grid;
+  grid-template-columns: 11rem 1fr 5rem;
+  align-items: center;
+  gap: 0.75rem;
+}
+.perf__label {
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.perf__track {
+  position: relative;
+  height: 1.1rem;
+  background: var(--bg-elevated);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.perf__bar {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  min-width: 2px;
+}
+.perf__bar--up { background: var(--color-up); }
+.perf__bar--down { background: var(--color-down); }
+.perf__value {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.perf__value--up { color: var(--color-up); }
+.perf__value--down { color: var(--color-down); }
+.perf__status {
+  padding: 1.5rem;
+  text-align: center;
+  color: var(--text-secondary);
+}
+@media (max-width: 640px) {
+  .perf__row { grid-template-columns: 7rem 1fr 4.5rem; }
+}
+
+/* ─── Compare tab (C4 정규화 수익률 오버레이) ──────────────── */
+/* 단일 LWC 차트 + 범례. 라인 색상은 COMPARE_PALETTE (테마 무관 고정) */
+/* Single LWC chart + legend. Line colors come from COMPARE_PALETTE (theme-independent) */
+.cmp {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 0.5rem 0;
+}
+.cmp__chart {
+  width: 100%;
+  height: 420px;
+  background: var(--chart-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+}
+.cmp__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+.cmp__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+}
+.cmp__swatch {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.cmp__legend-name {
+  color: var(--text-primary);
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cmp__legend-val {
+  font-variant-numeric: tabular-nums;
+}
+.cmp__legend-val--up { color: var(--color-up); }
+.cmp__legend-val--down { color: var(--color-down); }
+.cmp__status {
+  padding: 1.5rem;
+  text-align: center;
+  color: var(--text-secondary);
+}
+@media (max-width: 640px) {
+  .cmp__chart { height: 320px; }
+}
+
+/* ─── Toast notifications ──────────────────────────────── */
+/* 화면 상단 중앙 fade-in toast — fetch 실패/한계 등 사용자에게 알림 */
+/* Top-center fading toast — surfaces fetch failures, limit hits, and similar events */
+.toast-container {
+  position: fixed;
+  /* sticky 헤더 + 툴바 영역 아래로 — 탭/툴바 클릭 영역 가림 방지 */
+  /* Below the sticky header + toolbar — avoids covering tab/toolbar click area */
+  top: calc(var(--header-h, 64px) + var(--toolbar-h, 96px) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 250;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  pointer-events: none;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+}
+
+.toast {
+  /* 기본 색상은 타입별 .toast--{info|warn|error} 가 덮어쓰므로 여기는 fallback 만 */
+  /* Base color is overridden by type modifiers below — this is a fallback only */
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 16px 22px;
+  /* 더 강한 그림자 + 살짝 발광 같은 강조 */
+  /* Stronger shadow with a faint glow for stronger separation from the page */
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35), 0 4px 10px rgba(0, 0, 0, 0.20);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.5;
+  max-width: 560px;
+  pointer-events: auto;
+  opacity: 0;
+  transform: translateY(-16px);
+  transition: opacity 320ms ease-out, transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1.2);
+  /* 아이콘 prefix 공간 확보 — type 별 ::before 가 그림 */
+  /* Reserve space for the type-specific ::before icon */
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  /* 배경 흐림 효과로 본문 위 명확히 구분 */
+  /* Backdrop blur to clearly separate from the chart body below */
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  /* 메시지의 \n 을 줄바꿈으로 렌더 — i18n 메시지 가독성 ↑ */
+  /* Render \n in messages as line breaks for better readability */
+  white-space: pre-line;
+}
+
+/* 타입별 좌측 아이콘 prefix — 시각 단서 강화 */
+/* Type-specific leading icon for stronger visual cue */
+.toast::before {
+  display: inline-block;
+  flex-shrink: 0;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+.toast--warn::before { content: '⚠️'; }
+.toast--error::before { content: '⛔'; }
+.toast--info::before { content: 'ⓘ'; color: #38bdf8; font-weight: 700; }
+
+.toast--show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* type 별 전체 background tint — 좌측 굵은 border 제거하고 옅은 색상으로 부드럽게 */
+/* Per-type full-background tint — no thick left border; whole toast carries a soft hue */
+.toast--info {
+  /* sky-400 톤 — 차분한 파랑 */
+  /* sky-400 hue — calm cyan-blue */
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.32);
+}
+.toast--warn {
+  /* amber-500 톤 — 따뜻한 주황 (빨강보다 부드러움) */
+  /* amber-500 hue — warm orange, gentler than red */
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.34);
+}
+.toast--error {
+  /* rose-500 톤 — 세련된 분홍빨강 */
+  /* rose-500 hue — refined pink-red */
+  background: rgba(244, 63, 94, 0.16);
+  border-color: rgba(244, 63, 94, 0.34);
+}
+
+/* ─── Custom hover tooltip (R2) ─────────────────────────── */
+/* data-tip-key 가 있는 요소 호버/포커스 시 표시되는 다국어 툴팁 */
+.tooltip-bubble {
+  position: fixed;
+  /* z-index 200 은 chart-modal 과 동일 → 모달 위 잘못 렌더 가능. 190 으로 낮춰 모달이 항상 위 */
+  /* Lowered from 200 (which equals chart-modal) so hover tooltips never paint over an open modal */
+  z-index: 190;
+  max-width: 280px;
+  padding: 0.5rem 0.7rem;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  box-shadow: var(--shadow-elevated);
+  font-size: 0.74rem;
+  line-height: 1.4;
+  pointer-events: none;
+  white-space: normal;
+}
+
+/* ─── Footer ────────────────────────────────────────────── */
+/* 푸터 */
+.site-footer {
+  padding: 1.25rem 1.5rem;
+  border-top: 1px solid var(--border-subtle);
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.site-footer p {
+  margin: 0;
+  max-width: 800px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ─── Responsive ────────────────────────────────────────── */
+/* 반응형 */
+@media (max-width: 900px) {
+  :root {
+    --chart-height: 380px;
+  }
+
+  .toolbar__inner {
+    padding: 0.5rem 1rem;
+  }
+
+  .site-header__inner {
+    padding: 0.7rem 1rem;
+  }
+
+  .site-header__brand {
+    gap: 0.5rem;
+  }
+
+  .site-header__brand h1 {
+    font-size: 1.2rem;
+  }
+
+  .site-header__brand .subtitle {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --chart-height: 340px;
+  }
+
+  .grid,
+  .grid--dense {
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+  }
+
+  main {
+    padding: 0.85rem 0.85rem 1.5rem;
+  }
+
+  .toolbar__row {
+    gap: 0.5rem;
+  }
+
+  .toolbar__row--secondary {
+    gap: 0.85rem;
+  }
+
+  .tab {
+    padding: 0.36rem 0.78rem;
+    font-size: 0.85rem;
+  }
+
+  .timeframe {
+    padding: 0.26rem 0.55rem;
+    font-size: 0.74rem;
+  }
+
+  .toolbar__label {
+    display: none;
+  }
+
+  .chart-card__header {
+    padding: 0.65rem 0.85rem;
+  }
+}
+
+/* ─── Reduced motion (접근성: 전정기관 장애 보호) ─────────── */
+/* prefers-reduced-motion 활성 시 pulse / shimmer / fade / modal fade 등 모든 모션 최소화 */
+/* Honour prefers-reduced-motion: collapse all animations/transitions to a near-zero duration */
+/* (cards, modal, toast, dropdown, switch 등 전역 적용) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ─── Helios 홈(메인) 화면 (data-grid="visual" 전용, 완전 격리) ──────────── */
+/* Helios home (main) screen — scoped to the visual grid only, fully isolated. */
+/* 색은 JS(create_helios_scene)가 --helios-bg / --helios-bg-alt 인라인 변수로 주입 (palette prop). */
+/* Colors are injected by JS (create_helios_scene) as inline --helios-bg / --helios-bg-alt vars (palette prop). */
+.helios {
+  width: 100%;
+}
+
+/* 스크롤 트랙 — 높이만큼 스크롤 거리를 확보(아래로 스크롤 시 형태 모핑) */
+/* Scroll track — its height provides scroll distance (scrolling down drives the morph) */
+.helios__track {
+  position: relative;
+  width: 100%;
+  height: 300vh;
+}
+
+/* 핀 stage — 트랙을 스크롤하는 동안 뷰포트 상단에 고정(sticky). 반투명 툴바가 위에 떠 있음. */
+/* Pinned stage — sticks to the viewport top while scrolling the track. The translucent toolbar floats above it. */
+.helios__stage {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  border-radius: 14px;
+  overflow: hidden;
+  /* 배경 그라데이션 — 퍼플빛 거의 검정 (배경 보조 → 배경) */
+  /* Background gradient — near-black purple (bg-alt → bg) */
+  background: radial-gradient(circle at 50% 42%, var(--helios-bg-alt, #14122A) 0%, var(--helios-bg, #0B0A14) 72%);
+  isolation: isolate;
+}
+
+.helios__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 타이틀 오버레이 — 인트로 완료(--ready) 전엔 숨김 → 완료 시 페이드인 → 스크롤(--scrolled) 시 페이드아웃. */
+/* Title overlay — hidden until intro completes (--ready) → fades in → fades out once scrolling (--scrolled). */
+.helios__overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  padding: 1.5rem;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.9s ease, transform 0.9s ease;
+}
+
+.helios__stage--ready .helios__overlay {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* 스크롤 시작 시 타이틀 페이드아웃 (--ready 규칙보다 뒤에 와서 우선) */
+/* Fade the title out once scrolling starts (placed after --ready so it wins) */
+.helios__stage--scrolled .helios__overlay {
+  opacity: 0;
+}
+
+.helios__title {
+  margin: 0;
+  /* "Market Point"(긴 브랜드명)에 맞춰 상한·자간 조정 / sized for the longer brand "Market Point" */
+  font-size: clamp(2.6rem, 9vw, 6rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.04;
+  /* 선명도: 글로우를 타이트하게 / crisp, tight glow */
+  text-shadow: 0 0 18px rgba(143, 136, 238, 0.4);
+}
+
+/* 스크롤 챕터 래퍼 — 인트로(--ready) 후 표시. 개별 챕터 opacity 는 JS 가 스크롤 진척도로 구동(크로스페이드). */
+/* Scroll-chapters wrapper — shown after intro (--ready). Per-chapter opacity is JS-driven by scroll progress (crossfade). */
+.helios__chapters {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+.helios__stage--ready .helios__chapters {
+  opacity: 1;
+}
+
+.helios__chapter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  text-align: center;
+  opacity: 0; /* JS 가 진척도로 구동 / JS-driven by progress */
+}
+
+.helios__chapter-h {
+  margin: 0;
+  font-size: clamp(1.6rem, 4.6vw, 3.1rem);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.12;
+  text-shadow: 0 0 18px rgba(143, 136, 238, 0.35);
+}
+
+.helios__chapter-b {
+  margin: 0;
+  font-size: clamp(0.95rem, 2vw, 1.25rem);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.55;
+  max-width: 38ch;
+}
+
+.helios__subtitle {
+  margin: 0;
+  font-size: clamp(0.9rem, 2vw, 1.2rem);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+/* 인트로 원형 프로그레스(퍼센트 카운트업) — 완료 시 페이드아웃 */
+/* Intro circular progress (percent count-up) — fades out on completion */
+.helios__intro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.6s ease;
+}
+
+.helios__stage--ready .helios__intro {
+  opacity: 0;
+}
+
+.helios__ring {
+  width: 96px;
+  height: 96px;
+  transform: rotate(-90deg);
+}
+
+.helios__ring-track,
+.helios__ring-fill {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.helios__ring-track {
+  opacity: 0.3;
+}
+
+.helios__percent {
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 스크롤 안내 셰브론 — 인트로 후 표시, 스크롤 시작하면 숨김. 부드러운 상하 bob. */
+/* Scroll-hint chevron — shown after intro, hidden once scrolling. Gentle up/down bob. */
+.helios__scroll-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.5s ease;
+  animation: helios-bob 1.8s ease-in-out infinite;
+}
+
+.helios__stage--ready .helios__scroll-hint {
+  opacity: 0.75;
+}
+
+.helios__stage--scrolled .helios__scroll-hint {
+  opacity: 0;
+}
+
+@keyframes helios-bob {
+  0%, 100% { transform: translate(-50%, 0); }
+  50% { transform: translate(-50%, 8px); }
+}
+
+/* 로딩/실패 안내 — 씬 빌드 전·WebGL 실패 시 중앙 표시 */
+/* Loading/failure status — centered before build or on WebGL failure */
+.helios__status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: clamp(420px, 72vh, 840px);
+  margin: 0;
+  color: #B8B2E6;
+  font-size: 0.95rem;
+}
+
+/* 홈(메인)일 때: 차트 컨트롤(2차 툴바)은 무의미하므로 숨김 → 히어로가 더 깔끔 */
+/* On home: the chart controls (secondary toolbar) are irrelevant, so hide them → cleaner hero */
+.is-home .toolbar__row--secondary {
+  display: none;
+}
+
+/* 홈에서는 툴바 고정 해제 → sticky 툴바가 히어로 상단을 가리지 않고 스크롤 시 자연스럽게 사라짐 */
+/* On home, un-stick the toolbar so it doesn't clip the hero top; it scrolls away naturally */
+.is-home .toolbar {
+  position: static;
+}
+
+/* ─── Helios 지연 로드 전 정적 포스터 (Three.js 로드 동안 즉시 표시) ─────── */
+/* Helios pre-load static poster — shown instantly while Three.js loads */
+.helios__poster {
+  position: relative;
+  width: 100%;
+  min-height: clamp(420px, 80svh, 920px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4rem;
+  border-radius: 14px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, var(--helios-bg-alt, #131927) 0%, var(--helios-bg, #0a0e16) 72%);
+}
+
+.helios__poster-ring {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 3px solid rgba(143, 136, 238, 0.18);
+  border-top-color: #8F88EE;
+  animation: helios-spin 1s linear infinite;
+}
+
+@keyframes helios-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* 포스터의 타이틀 오버레이는 정적 배치(기본 .helios__overlay 는 absolute/숨김이므로 override) */
+/* The poster's title overlay is laid out statically (base .helios__overlay is absolute/hidden) */
+.helios__overlay--poster {
+  position: static;
+  inset: auto;
+  opacity: 1;
+  transform: none;
+}
+
+/* 클릭 가능한 로고 — 메인 화면 진입 */
+/* Clickable logo — enters the main screen */
+.site-header__brand--home {
+  cursor: pointer;
+  border-radius: 8px;
+  transition: opacity 0.15s ease;
+}
+
+.site-header__brand--home:hover {
+  opacity: 0.82;
+}
+
+.site-header__brand--home:focus-visible {
+  outline: 2px solid var(--accent-blue, #58a6ff);
+  outline-offset: 4px;
+}
