@@ -1,6 +1,6 @@
 # Market Point — 작업 로그 (2026-05-19 ~ 2026-05-26)
 
-> **최신 상태 (2026-05-27 메인 화면 시네마틱 + 스크롤 내러티브)**: §2.71 메인 랜딩을 시네마틱하게 — `FogExp2`·**UnrealBloom**(lazy-load+SRI)·소프트 스프라이트·스태거 모핑, **아래로 스크롤하면** 형태 모핑(구체↔은하↔토러스) + 프로젝트 설명 **챕터 크로스페이드**, 타이틀 **"Market Point"**. **지연 로드**(포스터+requestIdleCallback)로 대시보드 우선 렌더. 전체 모니터링(보안 0, architect High 3건 중 H1/H2 등 수정). `LANDING_PROMPT.md`(개발 프롬프트) 신규. 직전: §2.68 비주얼→메인 화면 전환, §2.69 다크 기본, §2.70 배경 통일. i18n **200키**. Unit 136 + e2e 160 = **296 어서션 · 회귀 0**. 잔여(미착수): H3(AbortController)·greenfield(C3/C7/C9/C10/A10)·server.js 단위테스트·modal.js 분리 — §4 참조.
+> **최신 상태 (2026-06-04 helios 메인 랜딩 제거)**: §2.72 메인 랜딩(helios) 대체안 4종 비교 후 전부 미채택 → 랜딩 제거. 기본 진입=**즐겨찾기 탭**, 로고 클릭=기본 탭 이동. `helios-scene.js`·`LANDING_PROMPT.md` 삭제, index/widgets/styles/i18n 에서 visual 섹션·`.helios*`·`.is-home`·`visual.*` 키 제거, `test_visual_tab`(home:* 8건) 제거. i18n **190키**. Unit 136 + e2e 152 = **288 어서션 · 회귀 0**. 잔여(미착수): H3(AbortController)·greenfield(C3/C7/C9/C10/A10)·server.js 단위테스트·modal.js 분리 — §4 참조.
 
 > **세션 인계용 문서**. 새 세션에서 이 파일을 가장 먼저 읽고, "다음 작업 후보" 섹션에서 이어 진행한다.
 > 정확한 시각이 기록되지 않은 항목은 오전/오후/저녁 단위로 묶었다.
@@ -15,9 +15,9 @@
 | 데이터 ETL 산출물 | `C:\Users\Dohee Han\workspace\기가공재무정보\_load_eldo` |
 | 원본 CSV | `C:\Users\Dohee Han\workspace\기가공재무정보` |
 | 로컬 서버 | `node server.js` → http://127.0.0.1:5500 |
-| 회귀 e2e | `cd _test && node test_features.js` (서버 떠있어야 함, **160 assertion**) |
+| 회귀 e2e | `cd _test && node test_features.js` (서버 떠있어야 함, **152 assertion**) |
 | 회귀 unit | `cd _test && node test_units.js` (**136 assertion**, 순수 함수 테스트, __mp_debug 사용) |
-| Syntax check | `node -c widgets.js server.js i18n.js i18n-runtime.js format-utils.js chart-compute.js escape-utils.js focus-trap.js helios-scene.js` (Phase 1~3 + helios 모듈 포함) |
+| Syntax check | `node -c widgets.js server.js i18n.js i18n-runtime.js format-utils.js chart-compute.js escape-utils.js focus-trap.js` (Phase 1~3 모듈 포함) |
 | DB | PostgreSQL on Docker, 테이블: `kr_statements`, `kr_indicators`, `us_statements`, `us_indicators` |
 | eldo-app | `C:\Users\Dohee Han\workspace\eldo-app` (**임시 프로젝트, 절대 수정 금지**) |
 
@@ -228,6 +228,12 @@
 - **15초 갱신 옵션** — `<option value="15000">` 추가 + i18n 키 `poll.15s` (ko/en)
 - **e2e 회귀 fix** — `with_browser` 의 `page.setDefaultNavigationTimeout(60000)` 추가 (networkidle 가 17카드 Yahoo fetch 지연으로 30s 임박) — 테스트 코드 timeout 만 늘림 (waitUntil 그대로)
 - **53 PASS · 회귀 0**
+
+### 2.72 — helios 메인 랜딩 제거 (2026-06-04) [완료]
+사용자 요구: 메인 랜딩(helios) 대체안 4종 비교 후 전부 미채택 → 랜딩 제거. 결정: 기본 진입=즐겨찾기 탭, 로고 클릭=기본 탭 이동.
+- [x] **helios-scene.js·LANDING_PROMPT.md 삭제** + index/widgets/styles/i18n 에서 visual 섹션·`.helios*`·`.is-home`·`visual.*` 키 제거
+- [x] **widgets.js** — `HOME_SECTION='visual'`→`DEFAULT_SECTION='favorites'`, `build_visual_section`/`teardown_visual`/is-home 로직 제거, 기본 진입·로고를 favorites 로
+- [x] **테스트/검증** — `test_visual_tab`(home:* 8건) 제거. e2e 160→**152** · unit **136** · 잔존 참조 0 · `node -c` 통과
 
 ### 2.71 — 전체 모니터링 + 메인 화면 시네마틱/스크롤 내러티브 + 개발 프롬프트 (2026-05-27) [완료]
 사용자 요구: ①전체 프로젝트 모니터링 ②메인 랜딩 그래픽 사실적·부드럽게(시네마틱) ③스크롤하며 형태 변화 + 프로젝트 설명 노출 ④타이틀 "HELIOS"→"Market Point" ⑤개발 프롬프트 MD. 결정(사용자 선택): 시네마틱 풀패키지 + 지연 로드.
@@ -2153,13 +2159,9 @@ i18n.js → chart-compute.js → escape-utils.js → focus-trap.js → widgets.j
 
 | 파일 (라인) | 핵심 함수/섹션 |
 |------|---------------|
-| `widgets.js` (~4,214) | `WIDGET_CONFIG`, `HOME_SECTION`(='visual', 로고/기본 진입 홈, §2.68), `initialize_home_link`(로고 클릭→홈, §2.68), `fetch_and_parse` (공용 /api/quote fetch+parse 헬퍼, §2.65), `theme_chart_options` (테마 변경 공용 옵션, §2.66), `PERF_SYMBOLS`/`build_performance_section`/`render_performance` (C5 수익률 탭), `build_compare_section`/`render_compare`/`fetch_normalized_series`/`COMPARE_PALETTE`/`teardown_compare` (C4 비교 탭, 탭 이탈 시 차트 해제 §2.65), `build_visual_section`/`teardown_visual`/`helios_handle` (Helios 메인 화면, §2.67·§2.68), `SPECIAL_SECTION_BUILDERS` (특수 탭 dispatch map, §2.67), `specs_for_section`/`build_section`, `create_card`, `parse_yahoo`, `attach_tooltip`, `open_chart_modal`/`sync_modal_with_source`/`rebuild_modal_series`, `populate_compare_select`, `setup_favorites_drag_reorder`, `download_modal_csv`, `compute_volume_cap`, `format_volume` (VOLUME_UNITS), `format_tooltip_time`, `apply_lang_to_dom`, `apply_theme_to_all_charts`, `set_lang`/`set_theme`, `render_synced_tooltip`, `compute_robust_high_low`, `apply_event_markers`, `compute_bollinger`/`compute_vwma`, `load_more_history`/`fetch_chunk`, `classify_bar_period`, `section_forces_daily_at`/`NO_1M_DATA_SYMBOLS`/`update_fallback_badge` (1분 미제공 → 섹션 일봉 통일, §2.60·§2.62) |
+| `widgets.js` (~4,214) | `WIDGET_CONFIG`, `DEFAULT_SECTION`(='favorites', 로고/기본 진입, §2.72), `initialize_home_link`(로고 클릭→기본 탭, §2.72), `fetch_and_parse` (공용 /api/quote fetch+parse 헬퍼, §2.65), `theme_chart_options` (테마 변경 공용 옵션, §2.66), `PERF_SYMBOLS`/`build_performance_section`/`render_performance` (C5 수익률 탭), `build_compare_section`/`render_compare`/`fetch_normalized_series`/`COMPARE_PALETTE`/`teardown_compare` (C4 비교 탭, 탭 이탈 시 차트 해제 §2.65), `SPECIAL_SECTION_BUILDERS` (특수 탭 dispatch map, §2.67), `specs_for_section`/`build_section`, `create_card`, `parse_yahoo`, `attach_tooltip`, `open_chart_modal`/`sync_modal_with_source`/`rebuild_modal_series`, `populate_compare_select`, `setup_favorites_drag_reorder`, `download_modal_csv`, `compute_volume_cap`, `format_volume` (VOLUME_UNITS), `format_tooltip_time`, `apply_lang_to_dom`, `apply_theme_to_all_charts`, `set_lang`/`set_theme`, `render_synced_tooltip`, `compute_robust_high_low`, `apply_event_markers`, `compute_bollinger`/`compute_vwma`, `load_more_history`/`fetch_chunk`, `classify_bar_period`, `section_forces_daily_at`/`NO_1M_DATA_SYMBOLS`/`update_fallback_badge` (1분 미제공 → 섹션 일봉 통일, §2.60·§2.62) |
 | `server.js` (~527) | `build_csp(nonce)`, `cache_get/cache_set` (LRU 500), `rate_limit_check` (600/min, loopback exempt), `SECURITY_HEADERS`, `handle_search`, `fetch_yahoo_search`, `send_json` (502→200 + error payload) |
-| `i18n.js` (~812) | `window.MP_I18N` 사전 (ko/en/ja/zh × 200 키 each — `instrument.*` 76 + UI 124 — `tab.performance`·`perf.*`·`tab.compare`·`nav.home`(로고)·`visual.title`(="Market Point")·`visual.subtitle`·`visual.ch1~3.h/.b`(스크롤 내러티브)·`visual.loading/failed` 포함), `setup_dropdown` 도우미 |
-| `index.html` (~403) | FOUC 인라인 스크립트 (테마 기본=다크/언어 prefersDetection), 클릭 가능한 로고(`#home-link`→메인 화면), `data-i18n` / `data-i18n-attr`, 모달 DOM, 토스트 컨테이너, density-toggle, LWC SRI, 시장 탭 10개 + 메인 화면 섹션(`data-grid="visual"`)+`helios-scene.js` 스크립트 |
-| `styles.css` (~2,115) | `[data-theme]` 변수, `.perf*`·`.cmp*`, `.helios*` (Helios 메인 화면 — 스크롤 핀 히어로 + `.helios__chapters/__chapter`(내러티브) + `.helios__poster`(지연로드 포스터), 스코프 격리), `.is-home`(2차 툴바 숨김+툴바 비고정), `.site-header__brand--home`, `.chart-card*`, `.chart-modal*`, `.watchlist-search*`, `.dropdown__*`, `.switch-toggle__*`, `.toast`, `[data-density='compact']` |
-| `helios-scene.js` (~601) | `create_helios_scene(container,{palette,title,subtitle,chapters})` (스크롤 핀 시네마틱 씬, 스크롤→형태 모핑 + 챕터 크로스페이드), `ensure_three_loaded`/`ensure_bloom_loaded`(Three.js r137 + UnrealBloom lazy-load+SRI), `helios_render_poster`, `helios_sphere/galaxy/torus_positions`(시드), `helios_make_sprite`. 메인 화면 전용·완전 격리 (§2.67·§2.68·§2.71) |
-| `_test/test_features.js` | **160 assertion** playwright e2e (39 test 함수) |
-| `LANDING_PROMPT.md` (~191) | 메인 화면 개발 프롬프트 — 스펙/팔레트/의존성·SRI/인터페이스 계약/튜닝 상수/수용 기준 (§2.71) |
-| `_test/test_units.js` | **136 assertion** unit (20 test 함수, 순수 함수, `?debug=1` 의 `window.__mp_debug` 통해) |
+| `i18n.js` (~812) | `window.MP_I18N` 사전 (ko/en/ja/zh × 190 키 each — `instrument.*` 76 + UI 114 — `tab.performance`·`perf.*`·`tab.compare`·`nav.home`(로고) 포함), `setup_dropdown` 도우미 |
+| `index.html` (~403) | FOUC 인라인 스크립트 (테마 기본=다크/언어 prefersDetection), 클릭 가능한 로고(`#home-link`→기본 탭), `data-i18n` / `data-i18n-attr`, 모달 DOM, 토스트 컨테이너, density-toggle, LWC SRI, 시장 탭 10개 |
+| `styles.css` (~2,115) | `[data-theme]` 변수, `.perf*`·`.cmp*`, `.site-header__brand--home`, `.chart-card*`, `.chart-modal*`, `.watchlist-search*`, `.dropdown__*`, `.switch-toggle__*`, `.toast`, `[data-density='compact']` || `_test/test_features.js` | **152 assertion** playwright e2e (38 test 함수) || `_test/test_units.js` | **136 assertion** unit (20 test 함수, 순수 함수, `?debug=1` 의 `window.__mp_debug` 통해) |
 | `기가공재무정보/_load_eldo/*` | ETL 스크립트 (Python) — verify/build/insert |
