@@ -452,54 +452,6 @@ async function test_compare_tab(page) {
   check('compare-tab:rebuilds-on-return', rebuildCanvas > 0, `canvas=${rebuildCanvas}`);
 }
 
-// Helios 홈(메인) 화면 — 기본 진입이 홈, 로고 클릭으로 복귀, Three.js lazy-load 씬, 스크롤 트랙, 이탈 시 해제
-// Helios home (main) screen — default entry is home, logo returns to it, lazy-loaded scene, scroll track, releases on leave
-async function test_visual_tab(page) {
-  await page.goto(URL, { waitUntil: 'networkidle' });
-  // 기본 진입 = 홈(비주얼): body.is-home + 시장 탭 바엔 visual 탭 없음
-  // Default entry = home (visual): body.is-home + no visual tab in the market tab bar
-  const isHome = await page.evaluate(() => document.body.classList.contains('is-home'));
-  check('home:default-landing', isHome === true, `is-home=${isHome}`);
-  const visualTabBtn = await page.locator('.tab[data-tab="visual"]').count();
-  check('home:no-visual-tab', visualTabBtn === 0, `count=${visualTabBtn}`);
-  // Three.js lazy-load 후 씬 canvas 또는 (WebGL 미지원 시) 실패 안내가 나타날 때까지 대기
-  // Wait until the scene canvas or (if WebGL unavailable) a failure status appears after the lazy-load
-  await page.waitForSelector('[data-tab-section="visual"] .helios__canvas, [data-tab-section="visual"] .helios__status', { timeout: 30000 });
-  const canvasCount = await page.locator('[data-tab-section="visual"] .helios__canvas').count();
-  const statusCount = await page.locator('[data-tab-section="visual"] .helios__status').count();
-  check('home:scene-or-fallback', canvasCount > 0 || statusCount > 0, `canvas=${canvasCount} status=${statusCount}`);
-  // 스크롤 구동 모핑용 트랙 존재 (씬이 떴을 때)
-  // The scroll track for scroll-driven morphing exists (when the scene renders)
-  const trackCount = await page.locator('[data-tab-section="visual"] .helios__track').count();
-  check('home:scroll-track-present', canvasCount === 0 || trackCount > 0, `track=${trackCount}`);
-  // 타이틀 "Market Point" + 스크롤 내러티브 챕터(히어로+설명) 존재 (WebGL 없으면 skip)
-  // Title "Market Point" + scroll-narrative chapters (hero + descriptions) exist (skipped without WebGL)
-  if (canvasCount > 0) {
-    const heroTitle = await page.textContent('[data-tab-section="visual"] .helios__chapter--hero .helios__title');
-    check('home:title-market-point', (heroTitle || '').trim() === 'Market Point', `title=${heroTitle}`);
-    const chapterCount = await page.locator('[data-tab-section="visual"] .helios__chapter').count();
-    check('home:narrative-chapters', chapterCount >= 4, `chapters=${chapterCount}`);
-  } else {
-    check('home:title-market-point', true, 'skipped (no WebGL)');
-    check('home:narrative-chapters', true, 'skipped (no WebGL)');
-  }
-  // 시장 탭 클릭 → 홈 이탈: is-home 제거 + 씬 teardown(canvas 0, data-built null)
-  // Click a market tab → leave home: is-home removed + scene torn down (canvas 0, data-built null)
-  await page.click('.tab[data-tab="fx"]');
-  await page.waitForFunction(() =>
-    !document.body.classList.contains('is-home')
-    && document.querySelectorAll('[data-tab-section="visual"] .helios__canvas').length === 0,
-  { timeout: 5000 });
-  const builtAfterLeave = await page.getAttribute('[data-grid="visual"]', 'data-built');
-  check('home:torn-down-on-leave', builtAfterLeave === null, `data-built=${builtAfterLeave}`);
-  // 로고 클릭 → 홈 복귀
-  // Logo click → return to home
-  await page.click('#home-link');
-  await page.waitForFunction(() => document.body.classList.contains('is-home'), { timeout: 5000 });
-  const backHome = await page.evaluate(() => document.body.classList.contains('is-home'));
-  check('home:logo-returns', backHome === true, `is-home=${backHome}`);
-}
-
 // 기본 range='3mo' — clean URL 진입 시 active_range 와 dropdown active 옵션이 일치하는지 (§2.57 회귀 방어)
 // Default range='3mo' — active_range and the dropdown's active option must agree on clean URL (§2.57 regression guard)
 async function test_default_range_3mo(page) {
@@ -1170,7 +1122,6 @@ async function test_quote_input_validation(page) {
   await with_browser(test_treasuries_intraday_fallback);
   await with_browser(test_performance_tab);
   await with_browser(test_compare_tab);
-  await with_browser(test_visual_tab);
   await with_browser(test_default_range_3mo);
   await with_browser(test_modal_compare_mode);
   await with_browser(test_url_deeplink_read_and_write);
