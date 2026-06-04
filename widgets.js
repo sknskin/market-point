@@ -254,9 +254,9 @@ let modal_indicator_series = null;
 // Default values produce a clean URL (no query string)
 const URL_PARAM = { tab: 'tab', interval: 'i', chartType: 't', indicators: 'ind' };
 
-// 홈(메인) 화면 섹션 — 로고 클릭/기본 진입 시 표시되는 Helios 비주얼. 시장 탭 바에는 없음.
-// Home (main) screen section — the Helios visual shown on logo click / default entry. Not in the market tab bar.
-const HOME_SECTION = 'visual';
+// 기본 진입 섹션 — 로고 클릭/첫 진입 시 표시되는 탭.
+// Default entry section — the tab shown on logo click / first load.
+const DEFAULT_SECTION = 'favorites';
 
 function read_state_from_url() {
   if (typeof window === 'undefined' || !window.URLSearchParams) return {};
@@ -335,9 +335,9 @@ function apply_state_to_dom(state) {
 function write_state_to_url() {
   if (typeof window === 'undefined' || !window.history || !window.history.replaceState) return;
   const params = new URLSearchParams();
-  // 홈(비주얼)이 기본 진입이므로 홈일 때는 tab 파라미터 생략 (clean URL). 그 외 탭만 기록.
-  // Home (visual) is the default entry, so omit the tab param on home (clean URL); record other tabs only.
-  if (current_active_section && current_active_section !== HOME_SECTION) {
+  // favorites 가 기본 진입이므로 favorites 일 때는 tab 파라미터 생략 (clean URL). 그 외 탭만 기록.
+  // favorites is the default entry, so omit the tab param on favorites (clean URL); record other tabs only.
+  if (current_active_section && current_active_section !== DEFAULT_SECTION) {
     params.set(URL_PARAM.tab, current_active_section);
   }
   if (active_interval && active_interval !== '1d') {
@@ -2272,77 +2272,11 @@ function teardown_compare() {
   }
 }
 
-// ─── Helios 비주얼 탭 (Three.js 파티클) ─────────────────────────
-// Three.js 를 lazy-load 후 create_helios_scene 으로 렌더. 카드/타이머 미사용, build-once.
-// Lazy-load Three.js then render via create_helios_scene. No cards/timers, build-once.
-let helios_handle = null;  // 활성 씬 핸들 (탭 이탈 시 destroy) / active scene handle (destroyed on tab leave)
-
-function build_visual_section(grid) {
-  if (grid.getAttribute(BUILT_ATTR) === 'true') return;
-  grid.setAttribute(BUILT_ATTR, 'true');
-  // 즉시 정적 포스터 표시 (Three.js 로드 전 첫 페인트) — 헤더/탭이 먼저 뜨도록
-  // Show a static poster immediately (before Three.js) so the header/tabs paint first
-  helios_render_poster(grid, { title: t('visual.title'), subtitle: t('visual.subtitle') });
-  // 모션 감소 사용자: Three.js(~605KB) 다운로드 생략, 정적 포스터를 최종 화면으로 유지
-  // Reduced-motion users: skip the ~605KB Three.js download; keep the static poster as the final screen
-  const reduced = typeof window.matchMedia === 'function'
-    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduced) return;
-  // 지연 로드 — 첫 페인트(헤더/탭) 양보 후 Three.js + bloom 로드, 이어서 씬 빌드
-  // Deferred load — yield to first paint (header/tabs), then load Three.js + bloom, then build the scene
-  const start_load = async () => {
-    try {
-      await ensure_three_loaded();
-      await ensure_bloom_loaded(); // best-effort: 실패해도 씬은 bloom 없이 렌더 / never rejects
-      // 로드 도중 다른 탭으로 이동했으면 중단 (그리드가 더 이상 홈이 아님)
-      // Bail if the user navigated away while loading (grid no longer the home)
-      if (grid.getAttribute(BUILT_ATTR) !== 'true') return;
-      // palette 미지정 → helios-scene.js 의 지정 HEX 기본값(다크 테마 통일) 사용
-      // palette omitted → helios-scene.js uses its specified HEX defaults (unified with dark theme)
-      helios_handle = create_helios_scene(grid, {
-        title: t('visual.title'),
-        subtitle: t('visual.subtitle'),
-        // 스크롤 내러티브 — 프로젝트 설명 챕터 (입자 배경 위에 크로스페이드)
-        // Scroll narrative — project-description chapters (crossfade over the particle background)
-        chapters: [
-          { h: t('visual.ch1.h'), b: t('visual.ch1.b') },
-          { h: t('visual.ch2.h'), b: t('visual.ch2.b') },
-          { h: t('visual.ch3.h'), b: t('visual.ch3.b') }
-        ]
-      });
-    } catch (err) {
-      console.error('[market-point] Helios 비주얼 로드 실패', err);
-      grid.removeAttribute(BUILT_ATTR);
-      grid.innerHTML = `<p class="helios__status">${escape_html(t('visual.failed'))}</p>`;
-    }
-  };
-  if (typeof window.requestIdleCallback === 'function') {
-    window.requestIdleCallback(start_load, { timeout: 1500 });
-  } else {
-    setTimeout(start_load, 200);
-  }
-}
-
-// 비주얼 탭 이탈 시 씬 자원 해제 (rAF/observer/GL) + 그리드 리셋 → 재진입 시 재빌드.
-// On leaving the visual tab: release scene resources (rAF/observer/GL) + reset grid → rebuild on re-entry.
-function teardown_visual() {
-  if (helios_handle) {
-    try { helios_handle.destroy(); } catch (_) {}
-    helios_handle = null;
-  }
-  const grid = document.querySelector('[data-grid="visual"]');
-  if (grid) {
-    grid.removeAttribute(BUILT_ATTR);
-    grid.innerHTML = '';
-  }
-}
-
 // 특수 탭 — 카드/타이머 머신러리 대신 각자의 커스텀 렌더 경로 (build-once).
 // Special tabs — custom render paths instead of card/timer machinery (build-once).
 const SPECIAL_SECTION_BUILDERS = {
   performance: build_performance_section, // C5 수익률 막대 / returns bars
-  compare: build_compare_section,         // C4 정규화 오버레이 / normalized overlay
-  visual: build_visual_section            // Helios 파티클 / Helios particles
+  compare: build_compare_section          // C4 정규화 오버레이 / normalized overlay
 };
 
 function build_section(sectionName) {
@@ -3876,16 +3810,9 @@ function apply_active_tab(target) {
     section.hidden = section.dataset.tabSection !== target;
   });
 
-  // 홈(비주얼)에서는 차트 컨트롤(2차 툴바)이 무의미 → body.is-home 으로 CSS 가 숨김 + 스크롤 히어로 활성
-  // On home (visual) the chart controls (secondary toolbar) are irrelevant → body.is-home lets CSS hide them + enable the scroll hero
-  document.body.classList.toggle('is-home', target === HOME_SECTION);
-
   // 비교 탭을 벗어나면 보유 중인 차트 자원 해제 (메모리 잔존 방지)
   // Leaving the compare tab: release its retained chart resources (prevents the leak)
   if (target !== 'compare' && compare_chart) teardown_compare();
-  // 비주얼 탭을 벗어나면 Three.js 씬 자원 해제 (rAF/GL 잔존 방지)
-  // Leaving the visual tab: release the Three.js scene (prevents rAF/GL retention)
-  if (target !== 'visual' && helios_handle) teardown_visual();
 
   build_section(target);
   // 활성 섹션 갱신 + 비활성 섹션 타이머 정지
@@ -3935,19 +3862,19 @@ function initialize_tabs() {
     });
   });
 
-  // 기본 진입은 홈(비주얼). URL ?tab= 으로 시장 탭을 지정했으면 apply_state_to_dom 이 그 탭에 aria-selected 를 달아둠.
-  // Default entry is home (visual). If ?tab= selected a market tab, apply_state_to_dom already set its aria-selected.
+  // 기본 진입은 favorites. URL ?tab= 으로 시장 탭을 지정했으면 apply_state_to_dom 이 그 탭에 aria-selected 를 달아둠.
+  // Default entry is favorites. If ?tab= selected a market tab, apply_state_to_dom already set its aria-selected.
   const initial = document.querySelector('.tab[aria-selected="true"]');
-  const initialName = initial ? initial.dataset.tab : HOME_SECTION;
+  const initialName = initial ? initial.dataset.tab : DEFAULT_SECTION;
   apply_active_tab(initialName);
 }
 
-// 헤더 로고 클릭 → 홈(비주얼) 메인 화면으로 이동. 키보드(Enter/Space)도 지원.
-// Header logo click → go to the home (visual) main screen. Keyboard (Enter/Space) supported too.
+// 헤더 로고 클릭 → 기본 탭(favorites)으로 이동. 키보드(Enter/Space)도 지원.
+// Header logo click → go to the default tab (favorites). Keyboard (Enter/Space) supported too.
 function initialize_home_link() {
   const link = document.getElementById('home-link');
   if (!link) return;
-  const go_home = () => apply_active_tab(HOME_SECTION);
+  const go_home = () => apply_active_tab(DEFAULT_SECTION);
   link.addEventListener('click', go_home);
   link.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter' || ev.key === ' ') {
