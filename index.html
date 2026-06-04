@@ -74,8 +74,8 @@
         role="button"
         tabindex="0"
         data-i18n-attr="aria-label:nav.home,title:nav.home"
-        aria-label="메인 화면"
-        title="메인 화면"
+        aria-label="홈"
+        title="홈"
       >
         <h1>Market Point</h1>
         <span class="subtitle" data-i18n="subtitle">실시간 시장 한눈에 보기</span>
@@ -331,9 +331,6 @@
     <section class="market-section" data-tab-section="compare" hidden>
       <div class="cmp" data-grid="compare"></div>
     </section>
-    <section class="market-section" data-tab-section="visual" hidden>
-      <div class="helios" data-grid="visual"></div>
-    </section>
   </main>
 
   <footer class="site-footer">
@@ -391,9 +388,6 @@
   <script src="format-utils.js"></script>
   <script src="chart-compute.js"></script>
   <script src="focus-trap.js"></script>
-  <!-- Helios 비주얼 탭 전용 모듈 (Three.js 는 탭 첫 진입 시 lazy-load) — widgets.js 가 호출하므로 먼저 로드 -->
-  <!-- Helios visual-tab module (Three.js lazy-loads on first open) — loaded before widgets.js which calls it -->
-  <script src="helios-scene.js"></script>
   <script src="widgets.js"></script>
 
   <!-- Toast 알림 컨테이너 — 각 toast 는 독립 메시지이므로 aria-atomic=true (스크린리더가 전체 메시지를 한 번에 읽음) -->
